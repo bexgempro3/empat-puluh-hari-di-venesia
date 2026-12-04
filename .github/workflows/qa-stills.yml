@@ -21,8 +21,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python audio DSP packages
-        run: pip install --quiet numpy scipy
+      - name: Install ffmpeg & Python audio DSP packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet numpy scipy
 
       - name: Generate & verify bespoke medieval SFX, ambience & chamber score
         run: |

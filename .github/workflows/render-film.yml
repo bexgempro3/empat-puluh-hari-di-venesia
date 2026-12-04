@@ -21,6 +21,7 @@ jobs:
           python-version: "3.12"
       - name: Generate bespoke medieval SFX, ambience & score
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install --quiet numpy scipy
           python3 scripts/generate-sfx.py
       - name: Install dependencies & bundle
@@ -72,6 +73,7 @@ jobs:
           python-version: "3.12"
       - name: Generate SFX files so all staticFile() references resolve cleanly
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install --quiet numpy scipy
           python3 scripts/generate-sfx.py
       - name: Install dependencies & bundle
@@ -116,6 +118,7 @@ jobs:
           path: out/parts
       - name: Stitch video chunks & mux stereo audio cleanly
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           mkdir -p out/final
           cat << 'EOF' > out/parts/chunks.txt
           file 'chunk-0/chunk-0.mp4'
