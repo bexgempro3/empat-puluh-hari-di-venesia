@@ -1,0 +1,97 @@
+name: QA Stills, Look-Dev & Audio Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  qa-stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python 3.12 & DSP libraries
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python audio DSP packages
+        run: pip install --quiet numpy scipy
+
+      - name: Generate & verify bespoke medieval SFX, ambience & chamber score
+        run: |
+          python3 scripts/generate-sfx.py
+          mkdir -p out/qa
+          echo "=== AUDIO VERIFICATION ===" > out/qa/audio-report.txt
+          for f in public/audio/narration/narration.wav public/audio/sfx/*.wav; do
+            echo "--- $f ---" >> out/qa/audio-report.txt
+            ffprobe -v error -show_entries format=duration,size -show_entries stream=sample_rate,channels,codec_name -of compact "$f" >> out/qa/audio-report.txt
+            ffmpeg -i "$f" -af "volumedetect" -f null - 2>&1 | grep -E "mean_volume|max_volume" >> out/qa/audio-report.txt || true
+          done
+          cat out/qa/audio-report.txt
+
+      - name: Install Node dependencies & TypeScript check
+        run: |
+          npm install --no-audit --no-fund
+          npx tsc --noEmit
+
+      - name: Ensure Remotion headless Chromium
+        run: npx remotion browser ensure
+
+      - name: Bundle Remotion project once
+        run: npx remotion bundle src/index.ts --out-dir out/bundle
+
+      - name: Render Look-Dev Turnaround + Full Film QA Keyframes + Motion Burst
+        run: |
+          mkdir -p out/qa
+          GL_FLAG="--gl=swiftshader --timeout=90000"
+
+          # Step A: Neutral studio Look-Dev Sheet (character + beak + goggles + XL decree)
+          npx remotion still out/bundle LookDev out/qa/00-lookdev-sheet.png --frame=0 $GL_FLAG
+
+          # Step B: Representative keyframe stills across every scene & shot
+          npx remotion still out/bundle Film out/qa/01-opening-title.png --frame=50 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/02-ship-arrival.png --frame=240 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/03-shore-mist.png --frame=540 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/04-venice-silence.png --frame=840 $GL_FLAG
+
+          # Motion Burst (4 spaced frames on Plague Doctor walk cycle down wet East Quay)
+          npx remotion still out/bundle Film out/qa/05-motion-a.png --frame=1180 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/05-motion-b.png --frame=1186 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/05-motion-c.png --frame=1192 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/05-motion-d.png --frame=1198 $GL_FLAG
+
+          # Hero portrait, 85mm Beak/Goggles Close-Up, Decree Insert, Lagoon Fleet, Dawn Climax & Outro
+          npx remotion still out/bundle Film out/qa/06-medico-reveal.png --frame=1555 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/07-beak-closeup.png --frame=1780 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/08-decree-xl.png --frame=2040 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/09-fleet-lagoon.png --frame=2280 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/10-dawn-climax.png --frame=2706 $GL_FLAG
+          npx remotion still out/bundle Film out/qa/11-outro-card.png --frame=2775 $GL_FLAG
+
+      - name: Benchmark 12-frame render speed on runner
+        run: |
+          START_T=$(date +%s)
+          npx remotion render out/bundle Film out/qa/bench.mp4 \
+            --frames=200-211 \
+            --muted \
+            --codec=h264 --crf=16 --pixel-format=yuv420p \
+            --image-format=jpeg --jpeg-quality=95 \
+            --gl=swiftshader --concurrency=2 --timeout=90000
+          END_T=$(date +%s)
+          ELAPSED=$((END_T - START_T))
+          echo "Benchmark 12 frames elapsed: ${ELAPSED}s" | tee out/qa/benchmark.txt
+          rm -f out/qa/bench.mp4
+
+      - name: Upload QA stills & audio report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-stills
+          path: out/qa/
+          retention-days: 7

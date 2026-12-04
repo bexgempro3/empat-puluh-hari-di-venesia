@@ -1,0 +1,48 @@
+{
+  "fps": 24,
+  "model": "gemini-3.8-flash-tts",
+  "defaultVoice": "Gacrux",
+  "defaultStyle": "warm, unhurried storytelling",
+  "defaultLeadInFrames": 18,
+  "defaultTailOutFrames": 24,
+  "scenes": [
+    {
+      "id": "scene-01-opening",
+      "durationSec": 3.5
+    },
+    {
+      "id": "scene-02-arrival",
+      "style": "warm, unhurried storytelling",
+      "text": "Bayangkan bulan Oktober, tahun seribu tiga ratus empat puluh tujuh. <short pause> Di pelabuhan Italia, kapal-kapal dagang pulang dari Laut Hitam dengan layar terkoyak... dan separuh awaknya tak lagi bernapas. Tanpa meriam, tanpa pasukan musuh, Wabah Hitam resmi tiba di Eropa."
+    },
+    {
+      "id": "scene-03-silence",
+      "style": "quiet, somber storytelling",
+      "text": "Dalam hitungan minggu, kota-kota pelabuhan seperti Venesia yang biasanya riuh mendadak membeku. <short pause> Jendela kayu ditutup rapat... pasar rempah kosong melompong... hanya gemericik kanal dan dentang lonceng duka yang menggema di lorong batu."
+    },
+    {
+      "id": "scene-04-miasma-reveal",
+      "style": "calm, intriguing storytelling",
+      "text": "Orang abad pertengahan sama sekali belum mengenal bakteri atau mikroskop. <short pause> Di mata mereka, wabah menyebar lewat miasma... udara beracun yang melayang diam-diam di balik kabut malam, menyelinap lewat setiap celah jendela dan napas manusia."
+    },
+    {
+      "id": "scene-05-beak-closeup",
+      "style": "intimate, reflective storytelling",
+      "text": "Dari ketakutan itulah lahir salah satu sosok paling menghantui dalam sejarah medis... <short pause> tabib berjubah lilin gelap, tongkat kayu, dan topeng paruh panjang yang diisi bunga lavender, kamper, serta cuka rempah untuk menyaring udara busuk."
+    },
+    {
+      "id": "scene-06-quaranta",
+      "style": "steady, engaging storytelling",
+      "text": "Namun penyelamat kota sebenarnya bukan ramuan wangi itu. <short pause> Venesia mengambil langkah drastis yang terdengar kejam bagi para pedagang... setiap kapal yang datang dilarang merapat dan wajib menunggu di tengah laguna, mula-mula tiga puluh hari, lalu empat puluh hari penuh."
+    },
+    {
+      "id": "scene-07-dawn-climax",
+      "style": "warm, hopeful storytelling",
+      "text": "Dalam dialek Venesia kala itu, empat puluh hari disebut quaranta giorni. <long pause> Dari kesabaran di tengah kabut itulah lahir satu kata yang masih menyelamatkan kita berabad-abad kemudian... <short pause> karantina."
+    },
+    {
+      "id": "scene-08-outro",
+      "durationSec": 4.5
+    }
+  ]
+}

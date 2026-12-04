@@ -1,0 +1,166 @@
+name: Render Final Film (Sharded Parallel H.264)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # Job 1: Mix exact continuous 4-stem Remotion audio master in ~10 seconds (zero WebGL, zero chunk seams!)
+  render-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate bespoke medieval SFX, ambience & score
+        run: |
+          pip install --quiet numpy scipy
+          python3 scripts/generate-sfx.py
+      - name: Install dependencies & bundle
+        run: |
+          npm install --no-audit --no-fund
+          npx tsc --noEmit
+          npx remotion browser ensure
+          npx remotion bundle src/index.ts --out-dir out/bundle
+      - name: Render continuous 4-stem stereo audio master (FilmAudio)
+        run: |
+          mkdir -p out/audio
+          npx remotion render out/bundle FilmAudio out/audio/master-audio.mp4 \
+            --codec=h264 --audio-codec=aac --audio-bitrate=320k --concurrency=4
+          ffmpeg -y -v error -i out/audio/master-audio.mp4 -vn -c:a pcm_s16le -ar 48000 -ac 2 out/audio/master-audio.wav
+          ffmpeg -i out/audio/master-audio.wav -af "volumedetect,ebur128=framelog=quiet" -f null - 2>&1 | grep -E "max_volume|mean_volume|I:|LRA:|Peak:" | tee out/audio/loudness.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-master
+          path: out/audio/master-audio.wav
+          retention-days: 3
+
+  # Job 2: Render all 2826 frames across 6 parallel runners simultaneously!
+  render-video-chunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - idx: 0
+            range: "0-470"
+          - idx: 1
+            range: "471-941"
+          - idx: 2
+            range: "942-1412"
+          - idx: 3
+            range: "1413-1883"
+          - idx: 4
+            range: "1884-2354"
+          - idx: 5
+            range: "2355-2825"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate SFX files so all staticFile() references resolve cleanly
+        run: |
+          pip install --quiet numpy scipy
+          python3 scripts/generate-sfx.py
+      - name: Install dependencies & bundle
+        run: |
+          npm install --no-audit --no-fund
+          npx remotion browser ensure
+          npx remotion bundle src/index.ts --out-dir out/bundle
+      - name: Render video chunk ${{ matrix.idx }} (frames ${{ matrix.range }})
+        run: |
+          mkdir -p out/chunks
+          npx remotion render out/bundle Film out/chunks/chunk-${{ matrix.idx }}.mp4 \
+            --frames=${{ matrix.range }} \
+            --muted \
+            --codec=h264 \
+            --crf=16 \
+            --x264-preset=medium \
+            --pixel-format=yuv420p \
+            --image-format=jpeg \
+            --jpeg-quality=95 \
+            --gl=swiftshader \
+            --concurrency=2 \
+            --timeout=120000
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames,width,height,r_frame_rate,pix_fmt \
+            -of compact out/chunks/chunk-${{ matrix.idx }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.idx }}
+          path: out/chunks/chunk-${{ matrix.idx }}.mp4
+          retention-days: 3
+
+  # Job 3: Seamless concat + audio mux + ffprobe/ebur128 verification + upload & GitHub Release
+  stitch-and-verify:
+    needs: [render-audio, render-video-chunks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all video chunks & audio master
+        uses: actions/download-artifact@v4
+        with:
+          path: out/parts
+      - name: Stitch video chunks & mux stereo audio cleanly
+        run: |
+          mkdir -p out/final
+          cat << 'EOF' > out/parts/chunks.txt
+          file 'chunk-0/chunk-0.mp4'
+          file 'chunk-1/chunk-1.mp4'
+          file 'chunk-2/chunk-2.mp4'
+          file 'chunk-3/chunk-3.mp4'
+          file 'chunk-4/chunk-4.mp4'
+          file 'chunk-5/chunk-5.mp4'
+          EOF
+
+          ffmpeg -y -v warning \
+            -f concat -safe 0 -i out/parts/chunks.txt \
+            -i out/parts/audio-master/master-audio.wav \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v copy \
+            -c:a aac -b:a 256k -ar 48000 -ac 2 \
+            -movflags +faststart \
+            -shortest \
+            out/final/empat-puluh-hari-di-venesia.mp4
+
+      - name: Verify final MP4 streams, duration, loudness & zero clipping
+        run: |
+          echo "=== FFPROBE DELIVERY CHECK ===" | tee out/final/delivery-report.txt
+          ffprobe -v error \
+            -show_entries format=duration,size \
+            -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,sample_rate,channels,nb_frames \
+            -of json out/final/empat-puluh-hari-di-venesia.mp4 | tee -a out/final/delivery-report.txt
+
+          echo "=== AUDIO LOUDNESS & PEAK CHECK ===" | tee -a out/final/delivery-report.txt
+          ffmpeg -i out/final/empat-puluh-hari-di-venesia.mp4 \
+            -af "volumedetect,ebur128=framelog=quiet" -f null - 2>&1 \
+            | grep -E "max_volume|mean_volume|I:|LRA:|Peak:" | tee -a out/final/delivery-report.txt
+
+      - name: Upload final film & delivery report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-film
+          path: out/final/
+          retention-days: 30
+
+      - name: Publish GitHub Release with final MP4
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0-$(date +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" out/final/empat-puluh-hari-di-venesia.mp4 \
+            --title "Empat Puluh Hari di Venesia — Final 3D Short Film ($TAG)" \
+            --notes-file out/final/delivery-report.txt
