@@ -2,14 +2,12 @@ import React, { useEffect, useLayoutEffect, useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { createVeniceMaterials } from "./assets/materials/pbrMaterials";
 import { PlagueDoctor } from "./assets/characters/PlagueDoctor";
 import { VeniceLagoonWorld } from "./assets/worlds/VeniceLagoonWorld";
 import { LightingRig } from "./components/three/LightingRig";
-import { VeniceFilmGrade } from "./components/three/FilmGradeEffect";
+import { VenicePostFX } from "./components/three/VenicePostFX";
 import { CinemaOverlay } from "./components/overlay/CinemaOverlay";
 import { AudioMix } from "./audio/AudioMix";
 import { evaluateFrameDirection, FrameDirection } from "./scenes/choreography";
@@ -40,7 +38,7 @@ const DeterministicCamera: React.FC<{ dir: FrameDirection }> = ({ dir }) => {
 /**
  * Inner 3D film stage mounted ONCE inside the Single Master <ThreeCanvas>.
  */
-const VeniceStage: React.FC<{ dir: FrameDirection }> = ({ dir }) => {
+const VeniceStage: React.FC<{ frame: number; dir: FrameDirection }> = ({ frame, dir }) => {
   const materials = useMemo(() => createVeniceMaterials(), []);
 
   useEffect(() => {
@@ -84,17 +82,14 @@ const VeniceStage: React.FC<{ dir: FrameDirection }> = ({ dir }) => {
         />
       )}
 
-      {/* Single Lightweight Cinema DI Post-Processing Pass (Zero Double Tone Mapping) */}
-      <EffectComposer multisampling={0}>
-        <Bloom
-          mipmapBlur
-          luminanceThreshold={1.08}
-          intensity={0.44}
-          radius={0.62}
-        />
-        <VeniceFilmGrade timeSec={dir.timeSec} dawnProgress={dir.dawnProgress} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
+      {/* Synchronous Post-Processing Pipeline (Bloom + DI Film Grade + Single ACES Filmic Pass) */}
+      <VenicePostFX
+        frame={frame}
+        timeSec={dir.timeSec}
+        dawnProgress={dir.dawnProgress}
+        applyGrade
+        bloomIntensity={0.44}
+      />
     </>
   );
 };
@@ -118,11 +113,13 @@ export const Film: React.FC = () => {
         camera={{ fov: 40, near: 0.12, far: 220, position: [0, 3, 10] }}
         gl={{
           antialias: true,
+          alpha: false,
+          preserveDrawingBuffer: true,
           powerPreference: "high-performance",
           toneMapping: THREE.NoToneMapping,
         }}
       >
-        <VeniceStage dir={dir} />
+        <VeniceStage frame={frame} dir={dir} />
       </ThreeCanvas>
 
       <CinemaOverlay archWipeProgress={dir.archWipeProgress} />

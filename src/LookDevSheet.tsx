@@ -1,14 +1,13 @@
 import React, { useEffect, useLayoutEffect, useMemo } from "react";
-import { AbsoluteFill, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { createVeniceMaterials } from "./assets/materials/pbrMaterials";
 import { PlagueDoctor } from "./assets/characters/PlagueDoctor";
 import { WaxSealedDecree } from "./assets/props/WaxSealedDecree";
+import { ProceduralEnvironment } from "./components/three/LightingRig";
+import { VenicePostFX } from "./components/three/VenicePostFX";
 
 const LookDevCamera: React.FC = () => {
   const { camera } = useThree();
@@ -23,7 +22,7 @@ const LookDevCamera: React.FC = () => {
   return null;
 };
 
-const LookDevStage: React.FC = () => {
+const LookDevStage: React.FC<{ frame: number }> = ({ frame }) => {
   const materials = useMemo(() => createVeniceMaterials(), []);
   useEffect(() => () => materials.dispose(), [materials]);
 
@@ -31,22 +30,17 @@ const LookDevStage: React.FC = () => {
     <>
       <color attach="background" args={["#1b222a"]} />
       <LookDevCamera />
+      <ProceduralEnvironment studioMode />
 
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.0} position={[0, 6, 4]} rotation={[Math.PI / 3, 0, 0]} scale={[12, 6, 1]} color="#eef3f8" />
-        <Lightformer form="rect" intensity={2.8} position={[6, 3, 4]} rotation={[0, -Math.PI / 3, 0]} scale={[5, 6, 1]} color="#ffd5a3" />
-        <Lightformer form="ring" intensity={1.8} position={[-6, 2, -4]} rotation={[0, Math.PI / 4, 0]} scale={6} color="#8ab4db" />
-      </Environment>
-
-      <hemisphereLight args={["#95aec4", "#282420", 0.85]} />
+      <hemisphereLight args={["#95aec4", "#282420", 0.92]} />
       <directionalLight
         position={[5, 8, 6]}
-        intensity={2.2}
+        intensity={2.3}
         color="#ffdfb8"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-6, 4, -5]} intensity={1.4} color="#8cb7de" />
+      <directionalLight position={[-6, 4, -5]} intensity={1.5} color="#8cb7de" />
 
       {/* Ground cobblestone studio stage */}
       <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.wetCobble} receiveShadow>
@@ -98,10 +92,7 @@ const LookDevStage: React.FC = () => {
         timeSec={2.4}
       />
 
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur luminanceThreshold={1.1} intensity={0.38} radius={0.55} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
+      <VenicePostFX frame={frame} timeSec={2.4} dawnProgress={0} applyGrade={false} bloomIntensity={0.38} />
     </>
   );
 };
@@ -112,6 +103,7 @@ const LookDevStage: React.FC = () => {
  * glass goggle catchlights, materials, and "XL · QUARANTA GIORNI" decree prop.
  */
 export const LookDevSheet: React.FC = () => {
+  const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   return (
     <AbsoluteFill style={{ backgroundColor: "#1b222a" }}>
@@ -120,9 +112,15 @@ export const LookDevSheet: React.FC = () => {
         height={height}
         shadows="percentage"
         dpr={1}
-        gl={{ antialias: true, toneMapping: THREE.NoToneMapping }}
+        gl={{
+          antialias: true,
+          alpha: false,
+          preserveDrawingBuffer: true,
+          powerPreference: "high-performance",
+          toneMapping: THREE.NoToneMapping,
+        }}
       >
-        <LookDevStage />
+        <LookDevStage frame={frame} />
       </ThreeCanvas>
     </AbsoluteFill>
   );
