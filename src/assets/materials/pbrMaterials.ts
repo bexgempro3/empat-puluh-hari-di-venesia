@@ -502,8 +502,9 @@ export function createVeniceMaterials(): MaterialBundle {
   const roofTex = buildStoneBlockTextures(707, PALETTE.roofTile, "#48261c", "#834c3b", 6, 10, false, 3, 3, textures);
   const tarOakTex = buildWoodPlankTextures(808, PALETTE.tarredHull, "#120c08", 8, 2, 2, textures);
   const oakTex = buildWoodPlankTextures(909, PALETTE.weatheredOak, "#261810", 6, 2, 2, textures);
-  const coatTex = buildLeatherTextures(1010, PALETTE.coatLeather, PALETTE.coatHighlight, false, textures);
-  const beakTex = buildLeatherTextures(1111, PALETTE.beakLeather, "#493b2e", true, textures);
+  const coatTex = buildLeatherTextures(1010, "#191716", "#2f2722", false, textures);
+  // Historically authentic weathered bone-ivory Venetian plague mask leather/gesso -> razor-sharp silhouette contrast!
+  const beakTex = buildLeatherTextures(1111, "#cfc1a8", "#96856c", true, textures);
   const decreeMap = buildDecreeBoardTexture(textures);
   const parchmentMap = buildParchmentTexture(textures);
   const contactMap = buildContactShadowTexture(textures);
@@ -604,31 +605,35 @@ export function createVeniceMaterials(): MaterialBundle {
   const waxedLeather = reg(
     new THREE.MeshStandardMaterial({
       ...coatTex,
-      roughness: 0.62,
-      metalness: 0.08,
-      bumpScale: 0.028,
-      envMapIntensity: 1.15,
+      roughness: 0.86,
+      metalness: 0.03,
+      bumpScale: 0.036,
+      envMapIntensity: 0.55,
+      side: THREE.DoubleSide,
     })
   );
 
   const mantleCloth = reg(
     new THREE.MeshStandardMaterial({
-      color: PALETTE.mantleCloth,
+      color: "#181a1c",
       roughnessMap: coatTex.roughnessMap,
       bumpMap: coatTex.bumpMap,
-      roughness: 0.84,
-      metalness: 0.03,
-      bumpScale: 0.022,
+      roughness: 0.94,
+      metalness: 0.02,
+      bumpScale: 0.03,
+      envMapIntensity: 0.42,
+      side: THREE.DoubleSide,
     })
   );
 
   const beakLeather = reg(
     new THREE.MeshStandardMaterial({
       ...beakTex,
-      roughness: 0.56,
-      metalness: 0.07,
-      bumpScale: 0.032,
-      envMapIntensity: 1.25,
+      roughness: 0.72,
+      metalness: 0.03,
+      bumpScale: 0.034,
+      envMapIntensity: 0.85,
+      side: THREE.DoubleSide,
     })
   );
 

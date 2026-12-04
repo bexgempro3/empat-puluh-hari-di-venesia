@@ -1,4 +1,4 @@
-name: Render Final Film (Sharded Parallel H.264)
+name: Render Final Film (12x Sharded Parallel H.264)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  # Job 1: Mix exact continuous 4-stem Remotion audio master in ~10 seconds (zero WebGL, zero chunk seams!)
+  # Job 1: Mix exact continuous 4-stem Remotion audio master in ~12 seconds (zero WebGL, zero chunk seams!)
   render-audio:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -43,26 +43,38 @@ jobs:
           path: out/audio/master-audio.wav
           retention-days: 3
 
-  # Job 2: Render all 2826 frames across 6 parallel runners simultaneously!
+  # Job 2: Render all 2826 frames across 12 parallel runners simultaneously (~235 frames each!)
   render-video-chunks:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: true
       matrix:
         include:
           - idx: 0
-            range: "0-470"
+            range: "0-235"
           - idx: 1
-            range: "471-941"
+            range: "236-470"
           - idx: 2
-            range: "942-1412"
+            range: "471-705"
           - idx: 3
-            range: "1413-1883"
+            range: "706-941"
           - idx: 4
-            range: "1884-2354"
+            range: "942-1176"
           - idx: 5
-            range: "2355-2825"
+            range: "1177-1412"
+          - idx: 6
+            range: "1413-1647"
+          - idx: 7
+            range: "1648-1883"
+          - idx: 8
+            range: "1884-2118"
+          - idx: 9
+            range: "2119-2354"
+          - idx: 10
+            range: "2355-2590"
+          - idx: 11
+            range: "2591-2825"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +83,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Generate SFX files so all staticFile() references resolve cleanly
+      - name: Install EGL/ffmpeg & generate SFX files so staticFile() resolves cleanly
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libgbm1
           pip install --quiet numpy scipy
@@ -116,18 +128,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: out/parts
-      - name: Stitch video chunks & mux stereo audio cleanly
+      - name: Stitch 12 video chunks & mux continuous stereo audio cleanly
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           mkdir -p out/final
-          cat << 'EOF' > out/parts/chunks.txt
-          file 'chunk-0/chunk-0.mp4'
-          file 'chunk-1/chunk-1.mp4'
-          file 'chunk-2/chunk-2.mp4'
-          file 'chunk-3/chunk-3.mp4'
-          file 'chunk-4/chunk-4.mp4'
-          file 'chunk-5/chunk-5.mp4'
-          EOF
+          rm -f out/parts/chunks.txt
+          for i in $(seq 0 11); do
+            echo "file 'chunk-${i}/chunk-${i}.mp4'" >> out/parts/chunks.txt
+          done
+          cat out/parts/chunks.txt
 
           ffmpeg -y -v warning \
             -f concat -safe 0 -i out/parts/chunks.txt \

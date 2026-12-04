@@ -347,14 +347,14 @@ export const VeniceLagoonWorld: React.FC<VeniceLagoonWorldProps> = ({
       len: 0.45 + rngRain() * 0.45,
     }));
 
-    // Deterministic floating golden Adriatic dawn mist motes (InstancedMesh)
+    // Deterministic floating golden Adriatic dawn mist motes (soft fine scale)
     const rngMote = mulberry32(144802);
-    const moSpecs = Array.from({ length: 160 }, () => ({
+    const moSpecs = Array.from({ length: 150 }, () => ({
       x: (rngMote() - 0.5) * 22,
       y0: 0.6 + rngMote() * 8.5,
       z: -22 + rngMote() * 36,
       phase: rngMote() * Math.PI * 2,
-      scale: 0.03 + rngMote() * 0.055,
+      scale: 0.014 + rngMote() * 0.024,
     }));
 
     // Grounded environmental storytelling barrels & spice crates along both quays
@@ -504,19 +504,25 @@ export const VeniceLagoonWorld: React.FC<VeniceLagoonWorldProps> = ({
           </mesh>
         </group>
 
-        {/* Distant Domed Basilica Silhouette & Low Harbor Bastion */}
-        <group position={[LANDMARKS.basilica[0], 0, LANDMARKS.basilica[2]]}>
-          <mesh position={[0, 5.2, 0]} material={materials.agedPlaster}>
-            <boxGeometry args={[22.0, 10.4, 12.0]} />
+        {/* Distant Domed Basilica Silhouette & Low Harbor Bastion (pushed slightly farther into atmospheric haze) */}
+        <group position={[LANDMARKS.basilica[0] + 6, 0, LANDMARKS.basilica[2] - 12]}>
+          <mesh position={[0, 4.6, 0]} material={materials.waterlineStone}>
+            <boxGeometry args={[24.0, 9.2, 11.0]} />
           </mesh>
-          <mesh position={[0, 11.4, 0]} material={materials.istrianStone}>
-            <sphereGeometry args={[5.4, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          <mesh position={[0, 9.5, 0]} material={materials.istrianStone}>
+            <boxGeometry args={[24.6, 0.7, 11.6]} />
           </mesh>
-          <mesh position={[-7.5, 10.4, 0.5]} material={materials.istrianStone}>
-            <sphereGeometry args={[3.6, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          <mesh position={[0, 10.6, 0]} material={materials.waterlineStone}>
+            <sphereGeometry args={[4.6, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
           </mesh>
-          <mesh position={[7.5, 10.4, 0.5]} material={materials.istrianStone}>
-            <sphereGeometry args={[3.6, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          <mesh position={[0, 15.6, 0]} material={materials.agedBrass}>
+            <cylinderGeometry args={[0.16, 0.45, 2.2, 8]} />
+          </mesh>
+          <mesh position={[-7.6, 9.8, 0.5]} material={materials.waterlineStone}>
+            <sphereGeometry args={[3.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          </mesh>
+          <mesh position={[7.6, 9.8, 0.5]} material={materials.waterlineStone}>
+            <sphereGeometry args={[3.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
           </mesh>
         </group>
       </group>
@@ -556,13 +562,13 @@ export const VeniceLagoonWorld: React.FC<VeniceLagoonWorldProps> = ({
                 </mesh>
               </group>
             ))}
-            {/* Stone landing steps descending into canal water */}
-            <group position={[edgeX - side * 0.22, 0.22, -3.2]}>
-              <mesh position={[0, 0.28, 0]} material={materials.waterlineStone}>
-                <boxGeometry args={[0.5, 0.28, 2.2]} />
+            {/* Grounded stone water-landing steps anchored solidly below waterline (y = -0.6..0.55) */}
+            <group position={[edgeX - side * 0.16, 0, -2.8]}>
+              <mesh position={[0, 0.02, 0]} material={materials.waterlineStone}>
+                <boxGeometry args={[0.48, 1.08, 2.4]} />
               </mesh>
-              <mesh position={[-side * 0.32, 0.02, 0]} material={materials.waterlineStone}>
-                <boxGeometry args={[0.5, 0.32, 2.2]} />
+              <mesh position={[-side * 0.34, -0.18, 0]} material={materials.waterlineStone}>
+                <boxGeometry args={[0.42, 0.96, 2.4]} />
               </mesh>
             </group>
             {/* Palazzi lining this quay */}
@@ -580,13 +586,65 @@ export const VeniceLagoonWorld: React.FC<VeniceLagoonWorldProps> = ({
         );
       })}
 
-      {/* Background closing Venetian canal arch bridge far down the alley (Z = +26.5) so alley never ends in void! */}
+      {/* Architectural Venetian Gothic Canal-Arch Palazzo closing the south alley (Z = +26.5) */}
       <group position={[0, 0, 26.5]}>
-        <mesh position={[0, 4.8, 0]} material={materials.agedPlaster}>
-          <boxGeometry args={[18.0, 9.6, 2.8]} />
+        {/* Left & Right stone water piers flanking a dark vaulted canal archway */}
+        <mesh position={[-6.8, 4.6, 0]} material={materials.terracottaWall} receiveShadow>
+          <boxGeometry args={[7.4, 9.8, 3.2]} />
         </mesh>
-        <mesh position={[0, 1.3, -1.45]} material={materials.waterlineStone}>
-          <boxGeometry args={[5.5, 2.8, 0.4]} />
+        <mesh position={[6.8, 4.6, 0]} material={materials.ochreWall} receiveShadow>
+          <boxGeometry args={[7.4, 9.8, 3.2]} />
+        </mesh>
+        {/* Upper Venetian bridge-palazzo spanning over the dark canal arch opening */}
+        <mesh position={[0, 6.8, 0]} material={materials.agedPlaster} receiveShadow>
+          <boxGeometry args={[7.6, 5.4, 3.0]} />
+        </mesh>
+        {/* Deep dark interior canal tunnel backdrop behind arch */}
+        <mesh position={[0, 2.1, 1.3]}>
+          <boxGeometry args={[6.4, 4.6, 0.3]} />
+          <meshBasicMaterial color="#070c11" />
+        </mesh>
+        {/* Carved Istrian stone arch lintel & cornice moldings */}
+        <mesh position={[0, 4.15, -1.56]} material={materials.istrianStone}>
+          <boxGeometry args={[18.8, 0.32, 0.34]} />
+        </mesh>
+        <mesh position={[0, 9.55, -1.56]} material={materials.istrianStone}>
+          <boxGeometry args={[19.2, 0.36, 0.42]} />
+        </mesh>
+        {/* Grounded waterline plinths on left/right piers */}
+        <mesh position={[-6.8, 0.9, -1.62]} material={materials.waterlineStone}>
+          <boxGeometry args={[7.4, 2.2, 0.24]} />
+        </mesh>
+        <mesh position={[6.8, 0.9, -1.62]} material={materials.waterlineStone}>
+          <boxGeometry args={[7.4, 2.2, 0.24]} />
+        </mesh>
+        {/* Upper Venetian arched windows with warm dimly lit amber glass & shutters */}
+        {[-6.2, -1.4, 1.4, 6.2].map((wx, idx) => (
+          <group key={idx} position={[wx, 6.65, -1.58]}>
+            <mesh material={materials.istrianStone}>
+              <boxGeometry args={[1.28, 1.92, 0.22]} />
+            </mesh>
+            <mesh position={[0, 0, -0.08]}>
+              <boxGeometry args={[0.92, 1.56, 0.12]} />
+              {idx === 1 || idx === 3 ? (
+                <meshStandardMaterial
+                  color="#e89c46"
+                  emissive={PALETTE.windowAmber}
+                  emissiveIntensity={1.0 * (1 - dawnProgress * 0.6)}
+                  toneMapped={false}
+                />
+              ) : (
+                <meshStandardMaterial color="#0d1318" roughness={0.25} />
+              )}
+            </mesh>
+          </group>
+        ))}
+        {/* Pitched terracotta tile roofs breaking into the misty night sky */}
+        <mesh position={[-5.2, 10.6, 0]} rotation={[0, Math.PI / 4, 0]} material={materials.roofTile}>
+          <coneGeometry args={[5.8, 2.2, 4]} />
+        </mesh>
+        <mesh position={[5.2, 10.6, 0]} rotation={[0, Math.PI / 4, 0]} material={materials.roofTile}>
+          <coneGeometry args={[5.8, 2.2, 4]} />
         </mesh>
       </group>
 
@@ -735,13 +793,13 @@ export const VeniceLagoonWorld: React.FC<VeniceLagoonWorldProps> = ({
         />
       </instancedMesh>
 
-      {/* Golden Adriatic dawn dust/mist motes */}
+      {/* Soft golden Adriatic dawn dust/mist motes */}
       <instancedMesh ref={moteRef} args={[undefined, undefined, moteSpecs.length]} visible={dawnProgress > 0.14}>
-        <octahedronGeometry args={[1, 0]} />
+        <sphereGeometry args={[1, 8, 6]} />
         <meshBasicMaterial
           color="#ffd796"
           transparent
-          opacity={0.75}
+          opacity={0.48}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}

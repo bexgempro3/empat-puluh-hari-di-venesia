@@ -201,9 +201,10 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({ archWipeProgress }
           <div
             style={{
               textAlign: "center",
-              padding: "28px 64px",
+              padding: "36px 96px",
+              width: "100%",
               background:
-                "radial-gradient(ellipse at center, rgba(10,14,20,0.58) 0%, rgba(10,14,20,0) 78%)",
+                "linear-gradient(to bottom, rgba(7,10,15,0) 0%, rgba(7,10,15,0.68) 28%, rgba(7,10,15,0.68) 72%, rgba(7,10,15,0) 100%)",
             }}
           >
             <div

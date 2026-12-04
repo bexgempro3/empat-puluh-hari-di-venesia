@@ -129,24 +129,24 @@ export function evaluateFrameDirection(frame: number, fps: number): FrameDirecti
 
   switch (shot.id) {
     case "shot-01-opening": {
-      // Cold Open: low wide 24mm glide over dark misty water revealing glowing ship bow lantern
-      fov = 48;
-      cameraPos = lerp3([2.1, 1.35, -5.8], [3.6, 2.35, -8.6], u);
-      cameraTarget = lerp3([1.2, 2.8, -13.0], [0.2, 3.2, -16.8], u);
+      // Cold Open: wide 24mm atmospheric lagoon glide framing full ghostly 3/4 Cog Ship silhouette & bow lantern in fog
+      fov = 44;
+      cameraPos = lerp3([10.5, 2.9, -4.6], [7.8, 3.6, -7.8], u);
+      cameraTarget = lerp3([-0.4, 3.8, -18.5], [-0.8, 4.2, -19.0], u);
       break;
     }
 
     case "shot-02a-arrival": {
-      // Sweeping 26mm lagoon crane arc around moored medieval Cog Ship + distant Venetian Campanile
-      fov = 44;
-      const angle = THREE.MathUtils.lerp(0.62, -0.58, u);
-      const radius = THREE.MathUtils.lerp(13.2, 14.6, u);
+      // Sweeping 26mm crane orbit (wider radius so FULL mast, crow's nest, billowing sail & hull fit cleanly inside 2.39:1!)
+      fov = 42;
+      const angle = THREE.MathUtils.lerp(0.68, -0.58, u);
+      const radius = THREE.MathUtils.lerp(18.5, 20.8, u);
       cameraPos = [
         -0.6 + Math.sin(angle) * radius,
-        THREE.MathUtils.lerp(3.6, 5.2, u) + breathY,
+        THREE.MathUtils.lerp(4.4, 6.2, u) + breathY,
         -18.5 + Math.cos(angle) * radius,
       ];
-      cameraTarget = lerp3([-0.4, 3.6, -18.2], [-1.0, 4.1, -18.8], u);
+      cameraTarget = lerp3([-0.6, 4.4, -18.5], [-1.2, 4.8, -19.2], u);
       break;
     }
 
@@ -232,82 +232,80 @@ export function evaluateFrameDirection(frame: number, fps: number): FrameDirecti
     }
 
     case "shot-05b-beak-closeup": {
-      // INTIMATE 85mm TELEPHOTO HERO CLOSE-UP: Stitched leather beak, brass goggle catchlights, flickering flame!
-      fov = 16.5;
+      // INTIMATE 85mm TELEPHOTO 3/4 PROFILE CLOSE-UP: Iconic curved bone-ivory beak silhouette, brass goggles & lantern glow!
+      fov = 18.5;
       const bridgeX = 0.55;
       const bridgeY = getBridgeSurfaceY(bridgeX);
 
-      // Gaze leads subtle reflective head turn scanning the foggy Venetian night
-      const gazeYaw = interpolate(rawU, [0, 0.45, 1.0], [-0.12, 0.16, -0.04], {
+      // Gaze leads reflective turn across the foggy canal
+      const gazeYaw = interpolate(rawU, [0, 0.45, 1.0], [-0.14, 0.14, -0.06], {
         easing: Easing.inOut(Easing.sin),
       });
-      const headPitch = interpolate(rawU, [0, 0.5, 1.0], [-0.02, 0.04, -0.05]);
+      const headPitch = interpolate(rawU, [0, 0.5, 1.0], [-0.01, 0.05, -0.04]);
 
       doctor = {
         visible: true,
         position: [bridgeX, bridgeY, SCALE.bridgeZ],
-        rotationY: -0.34,
+        rotationY: -0.68, // Dramatic 3/4 profile so the curved bird beak projects unmistakably in silhouette!
         distanceTraveled: 0,
         walkWeight: 0,
-        lanternRaise: 0.90 + Math.sin(timeSec * 0.9) * 0.03,
+        lanternRaise: 0.88 + Math.sin(timeSec * 0.9) * 0.03,
         headYaw: gazeYaw,
         headPitch,
         torsoTwist: gazeYaw * 0.25,
         lanternLightOn: true,
-        lanternIntensity: 9.0,
+        lanternIntensity: 9.2,
       };
 
-      // Slow reverent telephoto arc framing beak, goggles, wide hat brim & raised brass lantern
-      cameraPos = lerp3([-0.78, bridgeY + 1.56, 6.18], [0.22, bridgeY + 1.62, 6.38], u);
+      cameraPos = lerp3([-0.68, bridgeY + 1.56, 6.28], [0.42, bridgeY + 1.60, 6.42], u);
       cameraPos[1] += breathY * 0.35;
-      cameraTarget = lerp3([bridgeX - 0.10, bridgeY + 1.54, SCALE.bridgeZ + 0.12], [bridgeX - 0.06, bridgeY + 1.56, SCALE.bridgeZ + 0.14], u);
+      cameraTarget = lerp3([bridgeX - 0.14, bridgeY + 1.56, SCALE.bridgeZ + 0.12], [bridgeX - 0.08, bridgeY + 1.58, SCALE.bridgeZ + 0.14], u);
       break;
     }
 
     case "shot-06a-decree-xl": {
-      // TACTILE PROP INSERT (60mm): Harbour Decree "XL · QUARANTA GIORNI" & crimson wax-sealed scroll
-      fov = 26;
-      // Decree sits at [4.85, 0.85, -1.6] rotated -0.78 rad -> front normal points [-0.703, 0, +0.711]
-      cameraPos = lerp3([3.42, 2.38, -0.02], [2.98, 2.30, -0.34], u);
-      cameraTarget = lerp3([4.85, 2.38, -1.58], [4.82, 2.22, -1.56], u);
+      // TACTILE PROP INSERT (55mm): Full carved "XL · QUARANTA GIORNI" board + parchment + glossy 3D crimson wax seal + lantern!
+      fov = 31;
+      cameraPos = lerp3([2.68, 2.20, 0.62], [2.40, 2.16, 0.28], u);
+      cameraTarget = lerp3([4.86, 2.18, -1.56], [4.84, 2.14, -1.56], u);
       break;
     }
 
     case "shot-06b-fleet-lagoon": {
-      // SEAMLESS CRANE REVEAL: Pulling from quay lamp out across misty lagoon revealing 3 quarantined ships!
-      fov = interpolate(u, [0, 1], [30, 44]);
-      cameraPos = lerp3([2.98, 2.55, -0.45], [-2.8, 6.4, -5.5], u);
-      cameraTarget = lerp3([3.2, 2.3, -4.5], [-1.2, 3.1, -24.0], u);
+      // SEAMLESS CRANE REVEAL: Pulling from quay decree out across misty lagoon revealing all 3 quarantined ships!
+      fov = interpolate(u, [0, 1], [32, 46]);
+      cameraPos = lerp3([2.40, 2.35, 0.22], [-3.4, 6.8, -3.2], u);
+      cameraTarget = lerp3([3.0, 2.3, -4.5], [-0.8, 3.8, -24.5], u);
       break;
     }
 
     case "shot-07-dawn-climax": {
-      // CLIMAX: Over-the-shoulder rising crane past Plague Doctor atop bridge -> Golden Adriatic Dawn on "karantina."!
-      fov = interpolate(u, [0, 1], [36, 42]);
-      const bridgeY = getBridgeSurfaceY(0); // 2.65m exact apex!
-      const lowerLantern = interpolate(frame, [KEY_BEATS.dawnBloomStart, KEY_BEATS.karantinaClimaxFrame + 24], [0.35, 0.0], {
+      // CLIMAX: Hero OTS crane keeping Plague Doctor's silhouetted hat & beak in foreground-left third as Adriatic dawn breaks!
+      fov = interpolate(u, [0, 1], [38, 44]);
+      const bridgeY = getBridgeSurfaceY(-0.55);
+      const lowerLantern = interpolate(frame, [KEY_BEATS.dawnBloomStart, KEY_BEATS.karantinaClimaxFrame + 24], [0.32, 0.0], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       });
 
       doctor = {
         visible: true,
-        position: [-0.35, getBridgeSurfaceY(-0.35), SCALE.bridgeZ - 0.1],
-        rotationY: Math.PI + 0.12, // Facing North (-Z) gazing out over the quarantined lagoon fleet!
+        position: [-0.55, bridgeY, SCALE.bridgeZ - 0.1],
+        rotationY: Math.PI + 0.36, // Turned 3/4 north-west so his curved beak & hat read dramatically in OTS silhouette!
         distanceTraveled: 0,
         walkWeight: 0,
         lanternRaise: lowerLantern,
-        headYaw: interpolate(rawU, [0, 1], [-0.08, 0.06]),
-        headPitch: interpolate(rawU, [0, 0.7, 1.0], [0.02, -0.02, -0.10]), // Lifts gaze to sunrise!
+        headYaw: interpolate(rawU, [0, 1], [-0.08, 0.08]),
+        headPitch: interpolate(rawU, [0, 0.7, 1.0], [0.02, -0.02, -0.10]),
         torsoTwist: 0,
         lanternLightOn: true,
-        lanternIntensity: THREE.MathUtils.lerp(7.0, 2.5, dawnProgress),
+        lanternIntensity: THREE.MathUtils.lerp(6.8, 2.2, dawnProgress),
       };
 
-      // Starts intimately over his right shoulder on the bridge, then rises & sweeps smoothly out over the lagoon
-      cameraPos = lerp3([1.55, bridgeY + 1.45, 6.45], [2.45, bridgeY + 2.75, 2.15], u);
-      cameraPos[1] += breathY * 0.5;
-      cameraTarget = lerp3([-0.35, bridgeY + 1.25, -4.5], [-0.4, 3.3, -24.0], u);
+      // Stays cleanly behind-right of the doctor throughout the entire climax so he anchors the golden dawn composition!
+      cameraPos = lerp3([1.45, bridgeY + 1.52, 6.65], [2.15, bridgeY + 1.98, 5.25], u);
+      cameraPos[1] += breathY * 0.45;
+      cameraTarget = lerp3([-0.55, bridgeY + 1.38, -3.5], [-0.5, 3.9, -22.5], u);
       break;
     }
 

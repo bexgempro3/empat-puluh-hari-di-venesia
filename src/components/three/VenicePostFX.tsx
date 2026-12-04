@@ -24,37 +24,38 @@ float filmHash(vec2 p) {
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  vec3 col = inputColor.rgb;
+  // Clamp safely into [0, 1] post-tonemapped display space (eliminates any HDR S-curve wraparound!)
+  vec3 col = clamp(inputColor.rgb, 0.0, 1.0);
 
   if (uApplyGrade > 0.5) {
-    // 1. Lifted cinema film toe (prevents crushed #000000 shadows)
-    float toe = mix(0.018, 0.026, uDawn);
-    col = max(col, vec3(0.0)) * (1.0 - toe) + toe;
+    // 1. Lifted cinema film toe (warm charcoal-slate instead of dead digital black)
+    float toe = mix(0.016, 0.024, uDawn);
+    col = col * (1.0 - toe) + toe;
 
     // 2. Split-tone DI color grade: cool lagoon slate shadows -> warm amber Venetian highlights
     float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    vec3 shadowTint = mix(vec3(0.90, 0.97, 1.08), vec3(0.95, 0.96, 1.03), uDawn);
-    vec3 highlightTint = mix(vec3(1.07, 0.99, 0.91), vec3(1.10, 1.02, 0.90), uDawn);
+    vec3 shadowTint = mix(vec3(0.91, 0.97, 1.07), vec3(0.96, 0.96, 1.02), uDawn);
+    vec3 highlightTint = mix(vec3(1.06, 0.99, 0.92), vec3(1.08, 1.01, 0.90), uDawn);
     float splitMask = smoothstep(0.08, 0.78, luma);
-    col *= mix(shadowTint, highlightTint, splitMask);
+    col = clamp(col * mix(shadowTint, highlightTint, splitMask), 0.0, 1.0);
 
-    // Gentle cinema S-curve contrast
+    // Gentle safe SDR cinema S-curve
     vec3 sCurve = col * col * (3.0 - 2.0 * col);
-    col = mix(col, sCurve, 0.14);
+    col = mix(col, sCurve, 0.12);
 
-    // 3. Theatrical restrained vignette
+    // 3. Restrained theatrical vignette
     vec2 centered = uv - 0.5;
     float dist = length(centered * vec2(1.18, 0.92));
-    float vig = 1.0 - smoothstep(0.38, 0.92, dist) * mix(0.40, 0.25, uDawn);
+    float vig = 1.0 - smoothstep(0.40, 0.94, dist) * mix(0.38, 0.24, uDawn);
     col *= vig;
 
-    // 4. Luminance-weighted fine 35mm organic grain (primarily in midtones)
+    // 4. Luminance-weighted fine 35mm organic grain
     float grainWeight = 4.0 * luma * (1.0 - clamp(luma, 0.0, 1.0));
     float n = filmHash(uv * vec2(1920.0, 1080.0) + fract(uTime * 17.37)) - 0.5;
-    col += n * 0.028 * grainWeight;
+    col = clamp(col + n * 0.024 * grainWeight, 0.0, 1.0);
   }
 
-  outputColor = vec4(max(col, vec3(0.0)), 1.0);
+  outputColor = vec4(col, 1.0);
 }
 `;
 
@@ -81,15 +82,14 @@ export interface VenicePostFXProps {
 
 /**
  * 100% Synchronous, Zero-Race Post-Processing Pipeline built directly on `postprocessing@6.39.6`.
- * Avoids the `@react-three/postprocessing` >= 3.0.5 async `useEffect` null-composer bug under
- * Remotion's deterministic `frameloop="never"` capture!
+ * Order: RenderPass -> BloomEffect (HDR) -> ToneMappingEffect (ACES Filmic) -> VeniceFilmGrade (SDR).
  */
 export const VenicePostFX: React.FC<VenicePostFXProps> = ({
   frame,
   timeSec,
   dawnProgress,
   applyGrade = true,
-  bloomIntensity = 0.45,
+  bloomIntensity = 0.42,
 }) => {
   const { gl, scene, camera, size } = useThree();
 
@@ -101,18 +101,22 @@ export const VenicePostFX: React.FC<VenicePostFXProps> = ({
     const renderPass = new RenderPass(scene, camera);
     const bloomEffect = new BloomEffect({
       mipmapBlur: true,
-      luminanceThreshold: 1.08,
+      luminanceThreshold: 1.05,
       intensity: bloomIntensity,
-      radius: 0.62,
+      radius: 0.68,
     });
-    const gradeEffect = new VeniceFilmGradeEffectImpl(applyGrade);
     const toneMappingEffect = new ToneMappingEffect({
       mode: ToneMappingMode.ACES_FILMIC,
     });
-    const effectPass = new EffectPass(camera, bloomEffect, gradeEffect, toneMappingEffect);
+    const gradeEffect = new VeniceFilmGradeEffectImpl(applyGrade);
+
+    // Separate HDR Bloom+ToneMap pass from SDR Film Grade so grade NEVER sees >1.0 HDR values!
+    const hdrPass = new EffectPass(camera, bloomEffect, toneMappingEffect);
+    const gradePass = new EffectPass(camera, gradeEffect);
 
     composer.addPass(renderPass);
-    composer.addPass(effectPass);
+    composer.addPass(hdrPass);
+    composer.addPass(gradePass);
     composer.setSize(size.width, size.height, false);
 
     return { composer, gradeEffect, bloomEffect };
@@ -127,11 +131,9 @@ export const VenicePostFX: React.FC<VenicePostFXProps> = ({
     const uDawn = pipeline.gradeEffect.uniforms.get("uDawn");
     if (uTime) uTime.value = timeSec;
     if (uDawn) uDawn.value = dawnProgress;
-    // Render synchronously right after deterministic scene/camera layout updates!
     pipeline.composer.render(0);
   }, [pipeline, frame, timeSec, dawnProgress]);
 
-  // Also take over R3F renderPriority=1 so R3F never overwrites our graded output with ungraded gl.render()
   useFrame(() => {
     pipeline.composer.render(0);
   }, 1);

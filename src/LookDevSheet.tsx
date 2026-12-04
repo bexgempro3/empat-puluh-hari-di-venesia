@@ -71,12 +71,12 @@ const LookDevStage: React.FC<{ frame: number }> = ({ frame }) => {
         lanternIntensity={7.5}
       />
 
-      {/* Right-Center: Magnified Mask & Goggles Inspection Bust (2.15x scale) */}
-      <group position={[1.15, -1.95, 1.35]} scale={2.15}>
+      {/* Right-Center: Magnified 3/4 Profile Mask & Goggles Inspection Bust */}
+      <group position={[0.92, -1.92, 1.32]} scale={2.05}>
         <PlagueDoctor
           materials={materials}
           position={[0, 0, 0]}
-          rotationY={-0.42}
+          rotationY={-0.82}
           timeSec={2.4}
           walkWeight={0}
           lanternRaise={0.85}
@@ -87,7 +87,7 @@ const LookDevStage: React.FC<{ frame: number }> = ({ frame }) => {
       {/* Far Right: Hero Harbour Quarantine Decree Prop ("XL · QUARANTA GIORNI") */}
       <WaxSealedDecree
         materials={materials}
-        position={[2.45, 0, -0.35]}
+        position={[2.65, 0, -0.55]}
         rotationY={-0.25}
         timeSec={2.4}
       />

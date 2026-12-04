@@ -92,9 +92,9 @@ export function createVeniceSkyMaterial(): THREE.ShaderMaterial {
         vec3 cloudCol = mix(cloudNight, cloudDawn, uDawn);
         col = mix(col, cloudCol, cloudMask * mix(0.42, 0.62, uDawn));
 
-        // Breaking Adriatic dawn sun halo & warm horizon scatter
-        float sunGlow = pow(sunAlign, 6.0) * 0.65 + pow(sunAlign, 48.0) * 1.35;
-        float sunDisc = smoothstep(0.9965, 0.9992, sunAlign) * 1.8;
+        // Breaking Adriatic dawn sun halo & warm golden atmospheric scatter
+        float sunGlow = pow(sunAlign, 5.0) * 0.55 + pow(sunAlign, 32.0) * 0.95;
+        float sunDisc = smoothstep(0.9968, 0.9993, sunAlign) * 1.15;
         col += uSunCore * (sunGlow + sunDisc) * pow(uDawn, 1.3);
 
         // Pale cold nocturnal moon glow behind fog (fades out as dawn arrives)
@@ -158,10 +158,11 @@ export function createCanalWaterMaterial(): THREE.ShaderMaterial {
 
       float waveHeight(vec2 p, float t) {
         float w = 0.0;
-        w += sin(p.x * 1.45 + p.y * 0.65 + t * 1.45) * 0.045;
-        w += sin(p.x * -0.95 + p.y * 1.85 - t * 1.15) * 0.035;
-        w += sin(p.x * 2.95 - p.y * 2.35 + t * 2.10) * 0.018;
-        w += cos(p.x * 4.60 + p.y * 3.80 - t * 2.65) * 0.010;
+        w += sin(p.x * 0.92 + p.y * 0.41 + t * 1.15) * 0.028;
+        w += sin(p.x * -0.68 + p.y * 1.12 - t * 0.92) * 0.024;
+        w += sin(p.x * 2.15 - p.y * 1.72 + t * 1.65) * 0.012;
+        w += cos(p.x * 3.70 + p.y * 2.95 - t * 2.05) * 0.008;
+        w += sin(p.x * 5.80 - p.y * 4.40 + t * 2.40) * 0.004;
         return w;
       }
 
@@ -332,16 +333,19 @@ export function createSwayingClothMaterial(
       varying vec3 vWorldPos;
 
       void main() {
-        // Woven vertical sail seams + weathered cross/emblem band
-        float seam = smoothstep(0.02, 0.04, abs(fract(vUv.x * 5.0) - 0.5));
-        float stripe = step(0.42, vUv.x) * step(vUv.x, 0.58) * step(0.25, vUv.y) * step(vUv.y, 0.78);
-        float hBar = step(0.28, vUv.x) * step(vUv.x, 0.72) * step(0.48, vUv.y) * step(vUv.y, 0.60);
+        // Woven vertical sail seams + weathered linen grime + Venetian red cross
+        float seam = smoothstep(0.015, 0.045, abs(fract(vUv.x * 6.0) - 0.5));
+        float hSeam = smoothstep(0.012, 0.038, abs(fract(vUv.y * 4.0) - 0.5));
+        float stripe = step(0.44, vUv.x) * step(vUv.x, 0.56) * step(0.26, vUv.y) * step(vUv.y, 0.76);
+        float hBar = step(0.30, vUv.x) * step(vUv.x, 0.70) * step(0.49, vUv.y) * step(vUv.y, 0.59);
         float crossMark = clamp(stripe + hBar, 0.0, 1.0);
+        float weave = sin(vUv.x * 90.0) * sin(vUv.y * 70.0) * 0.035;
 
-        vec3 albedo = mix(uBaseColor * 0.82, uBaseColor, seam);
-        albedo = mix(albedo, uAccentColor, crossMark * 0.72);
-        // Salt grime near lower hem
-        albedo *= mix(0.68, 1.0, smoothstep(0.0, 0.32, vUv.y));
+        vec3 albedo = mix(uBaseColor * 0.76, uBaseColor, seam * 0.6 + hSeam * 0.4) + weave;
+        albedo = mix(albedo, uAccentColor, crossMark * 0.62);
+        // Salt staining & weathered edge darkening
+        float edgeWear = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+        albedo *= mix(0.58, 1.0, smoothstep(0.0, 0.36, vUv.y)) * mix(0.75, 1.0, edgeWear);
 
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
