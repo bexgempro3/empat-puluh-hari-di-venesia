@@ -93,7 +93,7 @@ jobs:
             --pixel-format=yuv420p \
             --image-format=jpeg \
             --jpeg-quality=95 \
-            --gl=swiftshader \
+            --gl=angle \
             --concurrency=2 \
             --timeout=120000
           ffprobe -v error -count_frames -select_streams v:0 \

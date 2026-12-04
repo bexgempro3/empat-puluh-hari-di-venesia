@@ -52,7 +52,7 @@ jobs:
       - name: Render Look-Dev Turnaround + Full Film QA Keyframes + Motion Burst
         run: |
           mkdir -p out/qa
-          GL_FLAG="--gl=swiftshader --timeout=90000"
+          GL_FLAG="--gl=angle --timeout=90000"
 
           # Step A: Neutral studio Look-Dev Sheet (character + beak + goggles + XL decree)
           npx remotion still out/bundle LookDev out/qa/00-lookdev-sheet.png --frame=0 $GL_FLAG
@@ -85,7 +85,7 @@ jobs:
             --muted \
             --codec=h264 --crf=16 --pixel-format=yuv420p \
             --image-format=jpeg --jpeg-quality=95 \
-            --gl=swiftshader --concurrency=2 --timeout=90000
+            --gl=angle --concurrency=2 --timeout=90000
           END_T=$(date +%s)
           ELAPSED=$((END_T - START_T))
           echo "Benchmark 12 frames elapsed: ${ELAPSED}s" | tee out/qa/benchmark.txt
